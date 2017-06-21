@@ -6,7 +6,7 @@ The commands API is a very flexible and easy to understand API. Each module has 
             {
                 "file": "help",
                 "args": ["?command | ?page"],
-                "permissions": 1, 2, 3
+                "permissions": "ADMIN"
             }
         ]
     }
