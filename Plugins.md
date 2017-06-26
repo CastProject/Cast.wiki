@@ -47,3 +47,44 @@ Now you have a fully-operational plugin (sort-of)! Head on over to the [commands
 > The following methods are defined in all plugin instances:  
 > `this.log(message, error = false)` Self-explanatory  
 > `this.logError(error)` A method that takes Error variables and logs them to the STDOUT
+
+***
+
+# Commands
+
+To create a command, create a directory in your plugin folder titled "Commands". Update the `commandsPath` field in your `plugin.json` with a string titled "Commands" or whatever you decided to name your commands directory.
+
+Inside of your Commands folder, create a file titled `mycommand.js` and paste the following code into the file:
+```js
+const CastAPI = require('castapi')
+const CastCommand = CastAPI.Command
+const CastEmbedFactory = CastAPI.EmbedBuilder
+
+module.exports = class extends CastCommand {
+  execute (message, response, args) {
+    var embed = CastEmbedFactory.createSuccessEmbed('Hello world!', {title: 'Hello world!!!!!!'})
+    response.reply('', embed, false)
+  }
+}
+```
+
+Now, in the same directory, create a file titled 'commands.json' and paste the following JSON into it:
+```json
+{
+    "categories": {
+        "Hello World!!": [
+            {
+                "file": "mycommand",
+                "command": "mycommand",
+                "aliases": ["mc"],
+                "args": null,
+                "plugin": "your.bundle.identifier",
+                "dm": false
+            }
+        ]
+    }
+}```
+
+> **Note: The plugin field of the commands.json will be removed soon.**
+
+There you go! You now have a functioning command. Take a look at the [api](#) to learn what you can do from here.
