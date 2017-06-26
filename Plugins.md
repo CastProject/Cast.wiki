@@ -51,7 +51,6 @@ Now you have a fully-operational plugin (sort-of)! Head on over to the [commands
 > **Methods**
 >
 > The following methods are defined in all plugin instances:
->
 > `this.log(message, error = false)` Self-explanatory
 >
 > `this.logError(error)` A method that takes Error variables and logs them to the STDOUT
