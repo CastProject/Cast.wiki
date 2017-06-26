@@ -83,7 +83,8 @@ Now, in the same directory, create a file titled 'commands.json' and paste the f
             }
         ]
     }
-}```
+}
+```
 
 > **Note: The plugin field of the commands.json will be removed soon.**
 
