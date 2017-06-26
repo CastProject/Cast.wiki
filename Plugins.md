@@ -35,3 +35,15 @@ In case you didn't notice, plugins inherit the same events as discord.js clients
 If you noticed the `module.exports.events = ...` at the bottom of the script, the reason for it is to tell Cast what events you are listening on. It is done this way for simplicity and to prevent crazy and confusing code in the CastAPI. Make sure that any events you are listening on are entered into the `events` export, otherwise they will not be called.
 
 Now you have a fully-operational plugin (sort-of)! Head on over to the [commands](#) page to get started on plugin commands.
+
+> **Variables**
+> The following variables are defined in all plugin instances:
+> `this.client` A reference to the [client](https://discord.js.org/#/docs/main/stable/class/Client) class.
+> `this.metadata` A reference to the plugin metadata, which is equivalent to your `plugins.json` file.
+> `this.managers` An object containing your [commands manager](#), if present, accessible as `this.managers.commands`
+> `this.logger` A reference to the [logger](#)
+
+> **Methods**
+> The following methods are defined in all plugin instances:
+> `this.log(message, error = false)` Self-explanatory
+> `this.logError(error)` A method that takes Error variables and logs them to the STDOUT
