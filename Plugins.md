@@ -1,91 +1,111 @@
-Creating plugins is a very simple task. To create your first plugin, create a folder in the plugins folder of your local copy of Cast. The name of this folder doesn't matter, but it's recommended to make it the name of your plugin.
+Creating plugins is a very simple task. To create your first plugin, create a folder on your local machine with the name of your plugin (it can be any name, but for the purposes of this example we will name it after our plugin, MyPlugin.)
 
-Once you've made your folder, create a json file titled `plugin.json` and paste the following into the file:
-```json
-{
-    "bundleID": "your.bundle.identifier",
-    "main": "plugin.js",
-    "commandsPath": null,
-    "disabledByDefault": false,
-    "version": "0.0.1",
-    "dev": false,
-    "dm": false
-}
-```
-Change your bundle identifier to the bundle identifier you would like to use for your plugin. It is important that you do not change this bundle identifier after you have chosen it, as it is used for database allocation and per-guild plugin disabling.
+Once you've made your folder, create a TypeScript file titled `plugin.ts`.
 
-Now, create a script in your folder titled `plugin.js`. You can change the name of this script, but for the purposes of this documentation we will call it `plugin.js`. If you change the title, make sure you change the `main` attribute of the `plugins.json` file.
+Inside of your `plugin.ts` file, paste the following sample code:
+```ts
+import {Cast, Logger, Plugin} from "cast";
+import {EventEmitter} from "events";
 
-In your newly created `plugin.js`, copy and paste the following skeleton code into your file.
-```js
-const CastAPI = require('castapi')
+export default class MyPlugin extends EventEmitter implements Plugin {
+  public cast: Cast;
+  public logger: Logger;
+  public name: string = "My Plugin";
+  public version: string = "1.2.3";
+  public debugMode: boolean = false;
+  public pluginConfig: object = {};
+  public listeningEvents: string[] = ['message'];
+  public id: string = "myplugin";
 
-class Plugin extends CastAPI.Plugin {
-  constructor (client, metadata, _path) {
-    super(client, metadata, __dirname)
-    this.on('message', message => this.log(message.content))
+  public onLoad(cast: Cast, logger: Logger): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.cast = cast;
+      this.logger = logger;
+      this.logger.log("Helo i am loaded");
+      resolve();
+    });
+  }
+
+  public onEnable(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.attachListeners();
+      this.logger.log("Helo i am here");
+      resolve();
+    });
+  }
+
+  public onDisable(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.logger.log("Helo i am leave now");
+      resolve();
+    });
+  }
+
+  private attachListeners(): void {
+    this.on('message', (message) => {
+      this.logger.log(`${message.author.username}: ${message.cleanContent}`);
+    });
   }
 }
-
-module.exports = Plugin
-module.exports.events = ['message']
 ```
-In case you didn't notice, plugins inherit the same events as discord.js clients do. The reason for mirroring events instead of doing `client.on(...)` is so that guild administrators can easily toggle your plugin, stopping it in its tracks (for the desired guild.)
 
-If you noticed the `module.exports.events = ...` at the bottom of the script, the reason for it is to tell Cast what events you are listening on. It is done this way for simplicity and to prevent crazy and confusing code in the CastAPI. Make sure that any events you are listening on are entered into the `events` export, otherwise they will not be called.
+You now have a basic Cast plugin! Go ahead and compile your plugin, then copy your folder into the plugins directory of your Cast bot. When you start your bot, you should see `Helo i am loaded`, `Helo i am here` and `Helo i am leave now`.
 
-Now you have a fully-operational plugin (sort-of)! Head on over to the [commands](#) page to get started on plugin commands.
+Did you notice the `this.on('message', ...);` method towards the bottom of the code? This is an example of an *event*, which are reflections of [Discord.JS events](https://discord.js.org/#/docs/main/stable/class/Client?scrollTo=channelCreate). There are a few other events mixed in that are visible [here](#).
 
-> **Variables**  
-> The following variables are defined in all plugin instances:  
-> `this.client` A reference to the [client](https://discord.js.org/#/docs/main/stable/class/Client) class.  
-> `this.metadata` A reference to the plugin metadata, which is equivalent to your `plugins.json` file.  
-> `this.managers` An object containing your [commands manager](#), if present, accessible as `this.managers.commands`  
-> `this.logger` A reference to the [logger](#)
-
-> **Methods**  
-> The following methods are defined in all plugin instances:  
-> `this.log(message, error = false)` Self-explanatory  
-> `this.logError(error)` A method that takes Error variables and logs them to the STDOUT
-
-***
+> The reason that events are reflected onto the plugin object instead of accessing them directly via the client object is to allow per-guild plugin enabling/disabling and blacklisting of users. **Plugins which listen directly on the client object will be rejected from official repositories.**
 
 # Commands
+Plugins can also have **commands**, which are handled by the *CommandManager*. To add commands to your plugin, add the following code snippets where directed:
 
-To create a command, create a directory in your plugin folder titled "Commands". Update the `commandsPath` field in your `plugin.json` with a string titled "Commands" or whatever you decided to name your commands directory.
+Replace your import statements with the snippet below.
+```ts
+import {Cast, CommandContainer, Logger, Plugin} from "cast";
+import {EventEmitter} from "events";
+import * as path from "path";
+```
 
-Inside of your Commands folder, create a file titled `mycommand.js` and paste the following code into the file:
-```js
-const CastAPI = require('castapi')
-const CastCommand = CastAPI.Command
-const CastEmbedFactory = CastAPI.EmbedBuilder
+Add the following property to the definitions of properties in the top of your class.
+```ts
+public commands: CommandContainer;
+```
 
-module.exports = class extends CastCommand {
-  execute (message, response, args) {
-    var embed = CastEmbedFactory.createSuccessEmbed('Hello world!', {title: 'Hello world!!!!!!'})
-    response.reply('', embed, false)
+Inside of your `onLoad` method, add the following code:
+```ts
+this.commands = this.cast.createCommandContainer(path.join(__dirname, "commands"), this);
+```
+
+Inside of your `onEnable` method, add the following code:
+```ts
+this.commands.loadAll();
+```
+
+After inserting the code above, it's time to set up your command workspace.
+
+1. Create a folder titled `commands` in your plugin's source folder.
+2. Inside of your newly created folder, create a file titled `helloworld.ts`
+3. Now, paste the code provided into your newly created file.
+
+```ts
+import {Cast, Command, Plugin, Response} from "cast";
+import {Message} from "discord.js";
+
+export default class HelloWorld implements Command {
+  public parent: Plugin;
+  public cast: Cast;
+  public permission: "myplugin.helloworld";
+  
+  public handle(response: Response, message: Message, args: string[]): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      response.reply(`Hello world! ${args.join(" ")}`).then(() => resolve(false));
+    });
   }
 }
 ```
 
-Now, in the same directory, create a file titled 'commands.json' and paste the following JSON into it:
-```json
-{
-    "categories": {
-        "Hello World!!": [
-            {
-                "file": "mycommand",
-                "command": "mycommand",
-                "aliases": ["mc"],
-                "args": null,
-                "plugin": "your.bundle.identifier",
-                "dm": false
-            }
-        ]
-    }
-}
-```
-
-> **Note: The plugin field of the commands.json will be removed soon.**
-
-There you go! You now have a functioning command. Take a look at the [api](#) to learn what you can do from here.
+Now, it's time to test your plugin
+1. Compile your plugin (`tsc` should work)
+2. Copy your myplugin folder into your Cast bot's plugin folder, replacing the old myplugin folder if necessary.
+3. Add the `myplugin.helloworld` permission to the list of default permissions
+4. Start your bot
+5. Try out your command! Run `${bot prefix}helloworld arg1 arg2 arg3` from the Discord chat, and if all goes well, you should see `helloworld arg1 arg2 arg3` sent by your bot.
